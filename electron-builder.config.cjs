@@ -20,6 +20,12 @@ module.exports = {
   directories: { output: 'release', buildResources: 'build' },
   files: ['out/**/*', 'package.json'],
   asar: true,
+  // The license agreement and the open-source notices, readable from Settings → About.
+  extraResources: [
+    { from: 'LICENSE.txt', to: 'LICENSE.txt' },
+    { from: 'THIRD_PARTY_NOTICES.txt', to: 'THIRD_PARTY_NOTICES.txt' },
+    { from: 'node_modules/electron/dist/LICENSES.chromium.html', to: 'LICENSES.chromium.html' }
+  ],
 
   mac: {
     category: 'public.app-category.music',
@@ -60,12 +66,16 @@ module.exports = {
       { target: 'portable', arch: ['x64'] }
     ]
   },
+  // A standard installer that shows the license agreement before installing.
   nsis: {
-    oneClick: true,
+    oneClick: false,
     perMachine: false,
+    allowToChangeInstallationDirectory: true,
+    license: 'LICENSE.txt',
     createDesktopShortcut: true,
     createStartMenuShortcut: true,
     shortcutName: 'EnerSync',
+    uninstallDisplayName: 'EnerSync',
     artifactName: '${productName}-${version}-win-x64-setup.${ext}'
   },
   portable: {

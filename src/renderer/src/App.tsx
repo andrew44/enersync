@@ -7,7 +7,7 @@ import { computeStats, deriveRow, filterRows, fmt, sortRows, type Filter, type S
 import { MappingPanel } from './components/MappingPanel'
 import { TrackList } from './components/TrackList'
 import { EmptyState, StatCards, TitleBar } from './components/Chrome'
-import { ConfirmDialog, DropOverlay, SettingsDrawer, WriteOverlay, type RunState } from './components/Dialogs'
+import { ConfirmDialog, DropOverlay, LegalDialog, SettingsDrawer, WriteOverlay, type LegalTab, type RunState } from './components/Dialogs'
 
 // --- Track store: a Map keyed by path, plus a version number to re-render on change ---------
 
@@ -51,6 +51,7 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<Sort>({ key: 'energy', dir: -1 })
   const [showSettings, setShowSettings] = useState(false)
+  const [legal, setLegal] = useState<LegalTab | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -344,7 +345,18 @@ export default function App() {
         </div>
       </footer>
 
-      {showSettings && <SettingsDrawer settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} />}
+      {showSettings && (
+        <SettingsDrawer
+          settings={settings}
+          onChange={setSettings}
+          onClose={() => setShowSettings(false)}
+          onLegal={(tab) => {
+            setShowSettings(false)
+            setLegal(tab)
+          }}
+        />
+      )}
+      {legal && <LegalDialog initial={legal} onClose={() => setLegal(null)} />}
       {confirming && (
         <ConfirmDialog
           rows={toWrite}

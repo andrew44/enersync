@@ -23,7 +23,19 @@ function useEscape(onClose: () => void, enabled = true) {
   }, [onClose, enabled])
 }
 
-export function SettingsDrawer({ settings, onChange, onClose }: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void }) {
+export type LegalTab = 'license' | 'notices'
+
+export function SettingsDrawer({
+  settings,
+  onChange,
+  onClose,
+  onLegal
+}: {
+  settings: Settings
+  onChange: (s: Settings) => void
+  onClose: () => void
+  onLegal: (tab: LegalTab) => void
+}) {
   useEscape(onClose)
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...settings, [k]: v })
   return (
@@ -128,6 +140,14 @@ export function SettingsDrawer({ settings, onChange, onClose }: { settings: Sett
             >
               Mixed In Key energy level guide <ExternalLink size={12} />
             </button>
+            <span className="sset__links">
+              <button type="button" className="link" onClick={() => onLegal('license')}>
+                License agreement
+              </button>
+              <button type="button" className="link" onClick={() => onLegal('notices')}>
+                Open-source notices
+              </button>
+            </span>
             <span className="muted small">EnerSync {__APP_VERSION__}. Not affiliated with Mixed In Key.</span>
           </section>
         </div>
@@ -275,6 +295,43 @@ export function WriteOverlay({ run, onCancel, onClose, onShowErrors }: { run: Ru
               Done
             </button>
           </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function LegalDialog({ initial, onClose }: { initial: LegalTab; onClose: () => void }) {
+  useEscape(onClose)
+  const [tab, setTab] = useState<LegalTab>(initial)
+  const [text, setText] = useState<{ license: string; notices: string } | null>(null)
+  useEffect(() => {
+    void api.legal().then(setText)
+  }, [])
+  const shown = text ? text[tab] || 'This file is missing from the installation.' : 'Loading…'
+  return (
+    <div className="scrim scrim--center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal legal" role="dialog" aria-label="Legal">
+        <header className="legal__head">
+          <Segmented
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'license', label: 'License agreement' },
+              { value: 'notices', label: 'Open-source notices' }
+            ]}
+          />
+          <button type="button" className="btn btn--ghost btn--icon" onClick={onClose} aria-label="Close">
+            <X size={18} />
+          </button>
+        </header>
+        <pre className="legal__text" tabIndex={0} key={tab}>
+          {shown}
+        </pre>
+        {tab === 'notices' && (
+          <button type="button" className="link" onClick={() => void api.openChromiumNotices()}>
+            Chromium, Node.js and Electron notices <ExternalLink size={12} />
+          </button>
         )}
       </div>
     </div>

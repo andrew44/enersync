@@ -139,6 +139,10 @@ export interface EnerSyncApi {
   saveSettings(settings: Settings): Promise<void>
   reveal(path: string): Promise<void>
   openExternal(url: string): Promise<void>
+  /** The license agreement and the open-source notices that ship with the app. */
+  legal(): Promise<{ license: string; notices: string }>
+  /** Opens the Chromium and Electron notices (an HTML file) in the browser. */
+  openChromiumNotices(): Promise<void>
   onScanTracks(cb: (tracks: TrackInfo[]) => void): () => void
   onScanProgress(cb: (p: ScanProgress) => void): () => void
   onWriteProgress(cb: (p: WriteProgress) => void): () => void

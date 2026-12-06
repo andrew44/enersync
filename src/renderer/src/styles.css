@@ -1392,6 +1392,53 @@ p {
   gap: 6px;
   align-items: flex-start;
 }
+.sset__links {
+  display: flex;
+  gap: 16px;
+}
+
+/* License agreement and open-source notices */
+.modal.legal {
+  width: 780px;
+  height: min(80vh, 740px);
+  align-items: stretch;
+  text-align: left;
+  padding: 18px;
+  gap: 12px;
+}
+.legal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.legal__head .seg__opt {
+  white-space: nowrap;
+  padding-inline: 16px;
+}
+.legal__text {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.legal__text:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.25);
+}
+.modal.legal > .link {
+  align-self: flex-start;
+}
 .optrow {
   display: flex;
   align-items: center;

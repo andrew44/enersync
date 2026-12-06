@@ -42,6 +42,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Check licenses of everything that ships
+        if: runner.os == 'Linux'
+        run: npm run licenses -- --check
 
   package:
     name: Package (${{ matrix.name }})
@@ -110,6 +113,12 @@ jobs:
           APP="release/mac-universal/EnerSync.app"
           lipo -archs "$APP/Contents/MacOS/EnerSync"
           codesign --verify --deep --strict --verbose=2 "$APP"
+          ls "$APP/Contents/Resources/LICENSE.txt" "$APP/Contents/Resources/THIRD_PARTY_NOTICES.txt" "$APP/Contents/Resources/LICENSES.chromium.html"
+
+      - name: Check the Windows app
+        if: runner.os == 'Windows'
+        shell: bash
+        run: ls release/win-unpacked/resources/LICENSE.txt release/win-unpacked/resources/THIRD_PARTY_NOTICES.txt release/win-unpacked/resources/LICENSES.chromium.html
 
       - uses: actions/upload-artifact@v4
         with:

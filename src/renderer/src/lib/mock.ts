@@ -147,6 +147,11 @@ export function createMockApi(): EnerSyncApi {
     openExternal: async (url) => {
       window.open(url, '_blank')
     },
+    legal: async () => ({
+      license: 'The license agreement is shown here in the desktop app (LICENSE.txt).',
+      notices: 'The open-source notices are shown here in the desktop app (THIRD_PARTY_NOTICES.txt).'
+    }),
+    openChromiumNotices: async () => {},
     onScanTracks: (cb) => sub(listeners.tracks, cb),
     onScanProgress: (cb) => sub(listeners.scan, cb),
     onWriteProgress: (cb) => sub(listeners.write, cb)

@@ -16,6 +16,10 @@ let nextId = 1
 const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void; kind: 'scan' | 'write' | 'restore' }>()
 
 const userFile = (name: string) => path.join(app.getPath('userData'), name)
+/** A file installed next to the app (see extraResources), or in the project while developing. */
+const resource = (name: string) => path.join(app.isPackaged ? process.resourcesPath : projectRoot, name)
+/** The project folder while developing: this file is built to out/main/index.js. */
+const projectRoot = path.resolve(__dirname, '..', '..')
 
 // ---------------------------------------------------------------------------------------------
 // Worker
@@ -192,6 +196,19 @@ function registerIpc() {
 
   ipcMain.handle('shell:open', (_e, url: string) => {
     if (typeof url === 'string' && /^https:\/\//.test(url)) return shell.openExternal(url)
+  })
+
+  ipcMain.handle('app:legal', async () => {
+    const read = (name: string) => fs.readFile(resource(name), 'utf8').catch(() => '')
+    return { license: await read('LICENSE.txt'), notices: await read('THIRD_PARTY_NOTICES.txt') }
+  })
+
+  ipcMain.handle('app:chromiumNotices', async () => {
+    const file = app.isPackaged
+      ? resource('LICENSES.chromium.html')
+      : path.join(projectRoot, 'node_modules', 'electron', 'dist', 'LICENSES.chromium.html')
+    const error = await shell.openPath(file)
+    if (error) throw new Error(error)
   })
 }
 
