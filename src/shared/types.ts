@@ -4,16 +4,17 @@
  */
 
 /** Where an energy level was found. */
-export type EnergySource = 'tag' | 'comment' | 'grouping' | 'label' | 'title'
+export type EnergySource = 'tag' | 'comment' | 'grouping' | 'label' | 'title' | 'artist'
 
-export const ENERGY_SOURCES: readonly EnergySource[] = ['tag', 'comment', 'grouping', 'label', 'title']
+export const ENERGY_SOURCES: readonly EnergySource[] = ['tag', 'comment', 'grouping', 'label', 'title', 'artist']
 
 export const SOURCE_LABELS: Record<EnergySource, string> = {
   tag: 'MIK tag',
   comment: 'Comment',
   grouping: 'Grouping',
   label: 'Label',
-  title: 'Title'
+  title: 'Title',
+  artist: 'Artist'
 }
 
 /** One place in the file that held something that parsed as an energy level. */
@@ -24,7 +25,7 @@ export interface EnergyCandidate {
   energy: number
 }
 
-export type AudioFormat = 'mp3' | 'm4a' | 'flac' | 'ogg' | 'opus' | 'aiff' | 'wav' | 'aac'
+export type AudioFormat = 'mp3' | 'aiff' | 'wav' | 'flac'
 
 export interface TrackInfo {
   path: string
@@ -54,7 +55,7 @@ export interface Settings {
   /** Sources to look at, in priority order. Disabled sources are skipped. */
   sources: Record<EnergySource, boolean>
   existing: ExistingRatingPolicy
-  /** ID3v2 (MP3 / AIFF / WAV / AAC) Popularimeter frames to write. */
+  /** ID3v2 (MP3 / AIFF / WAV) Popularimeter frames to write. */
   id3Wmp: boolean
   id3Traktor: boolean
   /** Also update POPM frames written by other apps (MusicBee, MediaMonkey, …). */
@@ -84,9 +85,15 @@ export interface WriteResult {
 
 /** Everything needed to put a file's rating back the way it was. */
 export type RatingSnapshot =
-  | { kind: 'id3'; hadTag: boolean; popm: { user: string; rating: number; playCount: string | null }[] }
-  | { kind: 'xiph'; values: string[] }
-  | { kind: 'mp4'; values: string[] }
+  | {
+      kind: 'id3'
+      /** The file had an ID3v2 tag before the write (if not, undo removes the one it added). */
+      hadTag: boolean
+      /** Every POPM frame before the write: user, rating byte and play counter bytes (hex). */
+      popm: { user: string; rating: number; counter: string }[]
+    }
+  /** FLAC: the RATING values before the write. */
+  | { kind: 'vorbis'; values: string[] }
 
 export interface JournalEntry {
   path: string

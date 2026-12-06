@@ -6,11 +6,12 @@ import { api } from '../lib/api'
 import { Segmented, Stars, Toggle } from './bits'
 
 const SOURCE_HINTS: Record<string, string> = {
-  tag: 'The dedicated EnergyLevel tag MIK writes',
-  comment: 'e.g. “8A - Energy 6”',
-  grouping: 'e.g. “Energy 6” or “6”',
-  label: 'Label / Publisher, e.g. “6”',
-  title: 'Only “Energy 6” style text. Off by default'
+  tag: 'The dedicated EnergyLevel tag',
+  comment: 'e.g. “Energy 7”, “7 - 4A”, “7 - 128”, “4A - 128 - 7”',
+  grouping: 'e.g. “Energy 7”, “7” or “7 - Deep House”',
+  label: 'Label / Publisher, e.g. “7”',
+  title: 'With a key or tempo, e.g. “4A - 7 - Track name”',
+  artist: 'With a key or tempo, e.g. “4A - 7 - Artist”'
 }
 
 function useEscape(onClose: () => void, enabled = true) {
@@ -97,8 +98,8 @@ export function SettingsDrawer({ settings, onChange, onClose }: { settings: Sett
           </section>
 
           <section className="sset">
-            <h3>FLAC · OGG · Opus</h3>
-            <p className="muted small">The RATING field. M4A files always use the iTunes-style 0–100 “rate” field.</p>
+            <h3>FLAC</h3>
+            <p className="muted small">Ratings go in the RATING field.</p>
             <Segmented
               value={settings.vorbisScale}
               onChange={(v) => set('vorbisScale', v)}
@@ -149,12 +150,10 @@ export function ConfirmDialog({
   useEscape(onCancel)
   const [dontAsk, setDontAsk] = useState(false)
   const byStars = [0, 0, 0, 0, 0]
-  const byFamily = { id3: 0, xiph: 0, mp4: 0 }
+  const byFamily = { id3: 0, flac: 0 }
   for (const r of rows) {
     byStars[r.target - 1]++
-    const f = r.t.format
-    if (f === 'flac' || f === 'ogg' || f === 'opus') byFamily.xiph++
-    else if (f === 'm4a') byFamily.mp4++
+    if (r.t.format === 'flac') byFamily.flac++
     else byFamily.id3++
   }
   const max = Math.max(1, ...byStars)
@@ -184,14 +183,9 @@ export function ConfirmDialog({
               <b>{fmt(byFamily.id3)}</b> MP3/AIFF/WAV → POPM ({id3Targets})
             </li>
           )}
-          {byFamily.xiph > 0 && (
+          {byFamily.flac > 0 && (
             <li>
-              <b>{fmt(byFamily.xiph)}</b> FLAC/OGG → RATING {settings.vorbisScale === '5' ? '1–5' : '0–100'}
-            </li>
-          )}
-          {byFamily.mp4 > 0 && (
-            <li>
-              <b>{fmt(byFamily.mp4)}</b> M4A → rate 0–100
+              <b>{fmt(byFamily.flac)}</b> FLAC → RATING {settings.vorbisScale === '5' ? '1–5' : '0–100'}
             </li>
           )}
         </ul>

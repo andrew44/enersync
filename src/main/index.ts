@@ -5,7 +5,7 @@ import type { Worker } from 'node:worker_threads'
 import createWorker from './worker?nodeWorker'
 import type { WorkerIn, WorkerOut } from './worker'
 import { normalizeSettings } from '../shared/mapping'
-import type { Journal, Settings, UndoInfo, WriteJob, WriteOptions, WriteResult } from '../shared/types'
+import type { Journal, JournalEntry, Settings, UndoInfo, WriteJob, WriteOptions, WriteResult } from '../shared/types'
 
 const isMac = process.platform === 'darwin'
 const isWin = process.platform === 'win32'
@@ -107,7 +107,25 @@ async function writeJson(name: string, data: unknown): Promise<void> {
 }
 
 const saveJournal = (j: Journal) => writeJson('undo-journal.json', j)
-const loadJournal = () => readJson<Journal>('undo-journal.json')
+
+/** Only entries this version knows how to restore. */
+function isRestorable(e: JournalEntry): boolean {
+  const s = e?.snapshot
+  if (typeof e?.path !== 'string' || !s) return false
+  if (s.kind === 'vorbis') return Array.isArray(s.values) && s.values.every((v) => typeof v === 'string')
+  return (
+    s.kind === 'id3' &&
+    typeof s.hadTag === 'boolean' &&
+    Array.isArray(s.popm) &&
+    s.popm.every((p) => typeof p?.user === 'string' && Number.isInteger(p.rating) && typeof p.counter === 'string')
+  )
+}
+
+async function loadJournal(): Promise<Journal | null> {
+  const j = await readJson<Journal>('undo-journal.json')
+  if (!j || !Array.isArray(j.entries)) return null
+  return { createdAt: String(j.createdAt ?? ''), entries: j.entries.filter(isRestorable) }
+}
 const clearJournal = () => fs.rm(userFile('undo-journal.json'), { force: true })
 
 // ---------------------------------------------------------------------------------------------
@@ -128,7 +146,7 @@ function registerIpc() {
       title: 'Add tracks',
       properties: ['openFile', 'multiSelections'],
       filters: [
-        { name: 'Audio', extensions: ['mp3', 'm4a', 'mp4', 'aac', 'flac', 'ogg', 'oga', 'opus', 'aif', 'aiff', 'aifc', 'wav', 'wave'] }
+        { name: 'Audio', extensions: ['mp3', 'aif', 'aiff', 'aifc', 'wav', 'wave', 'flac'] }
       ]
     })
     return r.canceled ? [] : r.filePaths

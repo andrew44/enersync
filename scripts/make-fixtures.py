@@ -2,11 +2,13 @@
 """
 Builds the small tagged audio files in test/fixtures.
 
-Needs ffmpeg on PATH and the mutagen package (pip install mutagen). The fixtures are committed,
-so this only needs re-running when the set changes:
+A development tool only: nothing from it (or from ffmpeg and mutagen, which it uses) ships with
+EnerSync. Needs ffmpeg on PATH and the mutagen package (pip install mutagen). The fixtures are
+committed, so this only needs re-running when the set changes:
 
     python3 scripts/make-fixtures.py
 """
+import base64
 import os
 import shutil
 import subprocess
@@ -16,10 +18,7 @@ import tempfile
 from mutagen.id3 import (
     APIC, COMM, GEOB, GRP1, ID3, POPM, PRIV, TIT1, TIT2, TKEY, TPE1, TPUB, TXXX,
 )
-from mutagen.flac import FLAC
-from mutagen.mp4 import MP4, MP4FreeForm
-from mutagen.oggvorbis import OggVorbis
-from mutagen.oggopus import OggOpus
+from mutagen.flac import FLAC, Picture
 from mutagen.aiff import AIFF
 from mutagen.wave import WAVE
 
@@ -29,9 +28,8 @@ OUT = os.path.join(HERE, "..", "test", "fixtures")
 # Stand-ins for Serato's binary cue/beatgrid data, which must survive untouched.
 SERATO_MARKERS = b"\x01\x01" + bytes(range(256)) * 2
 SERATO_B64 = "YXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtAABTZXJhdG8gTWFya2VyczIAAQFBUUZEVDB4UFVnQUFB"
-PNG_1PX = bytes.fromhex(
-    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
-    "1f15c4890000000d4944415478da63f8cfc0f01f0005000201a4f1d1b70000000049454e44ae426082"
+PNG_1PX = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 )
 
 
@@ -53,7 +51,7 @@ def make(name, ext, args):
     return dst
 
 
-def id3_file(name, frames, version=3, ext="mp3", args=("-ar", "22050", "-b:a", "32k")):
+def id3_file(name, frames, version=3, ext="mp3", args=("-ar", "22050", "-b:a", "32k"), padding=None):
     path = make(name, ext, list(args))
     if ext == "mp3":
         tags = ID3()
@@ -63,7 +61,10 @@ def id3_file(name, frames, version=3, ext="mp3", args=("-ar", "22050", "-b:a", "
         f = WAVE(path); f.add_tags(); tags = f.tags
     for fr in frames:
         tags.add(fr)
-    tags.save(path, v2_version=version)
+    if padding is None:
+        tags.save(path, v2_version=version)
+    else:
+        tags.save(path, v2_version=version, padding=lambda info: padding)
     return path
 
 
@@ -136,24 +137,29 @@ def main():
     f["TITLE"] = "FLAC Comment Track"; f["COMMENT"] = "Energy 2"; f["LABEL"] = "Some Records"
     f.save()
 
-    p = make("track.m4a", "m4a", ["-ar", "22050", "-c:a", "aac", "-b:a", "32k"])
-    f = MP4(p)
-    f["\xa9nam"] = "M4A Track"; f["\xa9ART"] = "Fixture Artist"
-    f["\xa9cmt"] = "11B - Energy 10"
-    f["----:com.mixedinkey.mixedinkey:EnergyLevel"] = MP4FreeForm(b"10")
-    f["----:com.serato.dj:markersv2"] = MP4FreeForm(SERATO_B64.encode())
-    f.save()
+    # Mixed In Key's "energy - key" and "key - tempo - energy" comments, with no tag padding at all,
+    # so writing a rating has to grow the tag and move the audio.
+    id3_file("key.mp3", [title("Key Track"), artist, COMM(encoding=3, lang="eng", desc="", text=["7 - 4A"])])
+    id3_file("nopad.mp3", [
+        title("No Padding Track"), artist,
+        COMM(encoding=1, lang="eng", desc="", text=["4A - 128 - 7"]),
+        GEOB(encoding=0, mime="application/octet-stream", filename="", desc="Serato Markers2", data=SERATO_MARKERS),
+    ], version=4, padding=0)
+    # Key and energy in front of the artist name (an option in Mixed In Key; off by default here).
+    id3_file("artist.mp3", [title("Artist Track"), TPE1(encoding=3, text=["10A - 9 - Fixture Artist"])])
 
-    p = make("grouping.m4a", "m4a", ["-ar", "22050", "-c:a", "aac", "-b:a", "32k"])
-    f = MP4(p)
-    f["\xa9nam"] = "M4A Grouping Track"; f["\xa9grp"] = "Energy 5"
-    f.save()
+    # A WAV with no ID3 chunk, only a RIFF INFO comment ("energy - tempo").
+    make("info.wav", "wav", ["-ar", "8000", "-sample_fmt", "s16", "-metadata", "comment=7 - 128", "-metadata", "title=INFO Track"])
+    # An AIFF with no tags at all.
+    make("plain.aiff", "aiff", ["-ar", "8000", "-sample_fmt", "s16"])
 
-    p = make("track.ogg", "ogg", ["-ar", "22050", "-c:a", "libvorbis"])
-    f = OggVorbis(p); f["TITLE"] = "OGG Track"; f["COMMENT"] = "Energy 7"; f.save()
-
-    p = make("track.opus", "opus", ["-ar", "48000", "-c:a", "libopus", "-b:a", "16k"])
-    f = OggOpus(p); f["TITLE"] = "Opus Track"; f["ENERGYLEVEL"] = "6"; f.save()
+    # FLAC with artwork and no padding block, energy in front of the grouping.
+    p = make("nopad.flac", "flac", ["-ar", "8000"])
+    f = FLAC(p)
+    f["TITLE"] = "FLAC No Padding Track"; f["GROUPING"] = "5 - Deep House"
+    pic = Picture(); pic.type = 3; pic.mime = "image/png"; pic.data = PNG_1PX
+    f.add_picture(pic)
+    f.save(padding=lambda info: 0)
 
     total = 0
     for n in sorted(os.listdir(OUT)):

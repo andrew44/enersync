@@ -41,7 +41,7 @@ export function bandFor(energy: number): string {
 
 export const DEFAULT_SETTINGS: Settings = {
   map: [...GUIDE_MAP],
-  sources: { tag: true, comment: true, grouping: true, label: true, title: false },
+  sources: { tag: true, comment: true, grouping: true, label: true, title: false, artist: false },
   existing: 'overwrite',
   id3Wmp: true,
   id3Traktor: true,
@@ -103,7 +103,7 @@ export function isTraktorUser(user: string): boolean {
   return /traktor/i.test(user)
 }
 
-/** 0–100 scale used by Vorbis RATING (MusicBee, Kodi, Mp3tag) and the MP4 `rate` atom. */
+/** 0–100 scale used by the Vorbis RATING field (MusicBee, Kodi, Mp3tag). */
 export function starsToPercent(stars: number): number {
   return clampStars(stars) * 20
 }

@@ -80,7 +80,7 @@ export function EmptyState({ onFolder, onFiles }: { onFolder: () => void; onFile
           </button>
         </div>
         <div className="formats">
-          {['MP3', 'AIFF', 'WAV', 'FLAC', 'M4A', 'OGG', 'OPUS'].map((f) => (
+          {['MP3', 'AIFF', 'WAV', 'FLAC'].map((f) => (
             <span key={f}>{f}</span>
           ))}
         </div>

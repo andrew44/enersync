@@ -17,11 +17,7 @@
     "icon": "node scripts/make-icon.mjs",
     "dist": "npm run build && electron-builder --config electron-builder.config.cjs --publish never",
     "dist:mac": "npm run build && electron-builder --config electron-builder.config.cjs --mac --publish never",
-    "dist:win": "npm run build && electron-builder --config electron-builder.config.cjs --win --publish never",
-    "postinstall": "electron-builder install-app-deps"
-  },
-  "dependencies": {
-    "node-taglib-sharp": "^6.0.3"
+    "dist:win": "npm run build && electron-builder --config electron-builder.config.cjs --win --publish never"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.1",

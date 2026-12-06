@@ -19,7 +19,7 @@ const WORDS_B = ['Circuit', 'Drift', 'Pulse', 'Garden', 'Signal', 'Motion', 'Hor
 const MIX = ['Original Mix', 'Extended Mix', 'Club Mix', 'Dub', 'Radio Edit', 'VIP']
 const ARTISTS = ['Kaia Moreno', 'Odd Atlas', 'Sable & Finch', 'Nuvola', 'Theo Lindqvist', 'Marlow Grey', 'Junebug Collective', 'Aurelio K', 'Lumen Brothers', 'Sora Vale', 'Night Tram', 'Fennick', 'Ines Daro', 'Polyglot', 'Basil Arcade']
 const KEYS = ['1A', '2A', '3A', '4A', '5A', '6A', '7A', '8A', '9A', '10A', '11A', '12A', '1B', '4B', '8B', '11B']
-const FORMATS: AudioFormat[] = ['mp3', 'mp3', 'mp3', 'mp3', 'aiff', 'aiff', 'wav', 'flac', 'flac', 'm4a']
+const FORMATS: AudioFormat[] = ['mp3', 'mp3', 'mp3', 'mp3', 'aiff', 'aiff', 'wav', 'flac', 'flac', 'mp3']
 
 function rng(seed: number) {
   return () => {
@@ -40,11 +40,14 @@ export function demoTracks(count: number, seed = 7): TrackInfo[] {
     const artist = pick(ARTISTS)
     const format = pick(FORMATS)
     const roll = r()
-    let candidates: EnergyCandidate[] = [{ source: 'comment', energy, raw: `${key} - Energy ${energy}` }]
+    // The comment styles Mixed In Key's Tag Options produce.
+    const bpm = 118 + Math.floor(r() * 14)
+    const styles = [`${energy} - ${key}`, `${key} - ${energy}`, `${key} - ${bpm} - ${energy}`, `${energy} - ${bpm}`, `Energy ${energy}`, `${key} - Energy ${energy}`]
+    let candidates: EnergyCandidate[] = [{ source: 'comment', energy, raw: styles[i % styles.length] }]
     if (roll < 0.06) candidates = []
     else if (roll < 0.2) candidates = [{ source: 'tag', energy, raw: String(energy) }, ...candidates]
     else if (roll < 0.26) candidates = [{ source: 'grouping', energy, raw: `Energy ${energy}` }]
-    else if (roll < 0.28) candidates = [{ source: 'tag', energy, raw: String(energy) }, { source: 'comment', energy: Math.max(1, energy - 1), raw: `${key} - Energy ${Math.max(1, energy - 1)}` }]
+    else if (roll < 0.28) candidates = [{ source: 'tag', energy, raw: String(energy) }, { source: 'comment', energy: Math.max(1, energy - 1), raw: `${Math.max(1, energy - 1)} - ${key}` }]
     const rated = r()
     const currentStars = rated < 0.6 ? 0 : rated < 0.85 ? Math.ceil(energy / 2) : 1 + Math.floor(r() * 5)
     const fileName = `${artist} - ${title}.${format === 'aiff' ? 'aif' : format}`

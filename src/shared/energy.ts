@@ -3,68 +3,117 @@ import type { EnergyCandidate, EnergySource } from './types'
 /**
  * Parsing of Mixed In Key energy levels out of tag text.
  *
- * Mixed In Key can put the energy level in several places, depending on its Tag Options:
- *   - a dedicated tag: ID3 `TXXX:EnergyLevel`, Vorbis `ENERGYLEVEL`, MP4 `----:…:EnergyLevel`
- *   - the Comment, e.g. `8A - Energy 6`, `Energy 6 - 8A`, `8A - 124 - Energy 6`
- *   - Grouping or Label/Publisher, e.g. `Energy 6` or just `6`
- *   - (rarely) the Title, when DJs prefix titles with key and energy
+ * Mixed In Key's Tag Options decide where the energy level goes and in what shape:
+ *   - Comment, "In front of the comment" or "Overwrite the comment", with "Only write the
+ *     Energy Level", "Write Key and Energy Level" or "Write Key, Tempo, and Energy Level":
+ *       "Energy 7", "7", "7 - 4A", "4A - 7", "7 - 128", "4A - 128 - 7", "7 - www.beatport.com"
+ *   - "Write Energy Level in front of grouping": "7 - Deep House"
+ *   - "Overwrite Label with Energy": "7"
+ *   - In front of the artist or song name, or at the end of the song name:
+ *       "4A - 7 - Axwell", "Feel the Vibe - 4A - 7"
+ *   - A dedicated tag: ID3 `TXXX:EnergyLevel`, Vorbis `ENERGYLEVEL`
  *
- * The rules, from most to least specific:
- *   1. the word "energy" followed by a number 1–10 ("Energy 6", "ENERGY: 7", "Energy Level 8")
- *   2. a Camelot or Open Key next to a number 1–10 ("8A - 6", "6 - 8A", "1m/7")
- *   3. a field that holds nothing but a number 1–10 ("6", "06", "6/10", "E6") — only for
- *      fields that are dedicated to energy (MIK tag, Grouping, Label, Comment)
+ * So a field is read as:
+ *   1. the word "energy" and a level 1–10, anywhere ("Energy 7", "ENERGY: 7", "Energy Level 7")
+ *   2. a run of values joined by dashes at the start of the field (or, for titles, the end):
+ *      a level 1–10 next to a key (Camelot "4A"/"04A", Open Key "6m", or "F#m") and/or a tempo
+ *      ("128", "128.00"): "7 - 4A", "4A - 7", "7 - 128", "4A - 128 - 7"
+ *   3. a level on its own, as the whole field ("7", "07", "7/10") or in front of other text
+ *      ("7 - Deep House"). Not in titles or artist names, where "7" is too often just a name.
  */
 
-const N = '(10|0?[1-9])(?![0-9.,])'
+const ENERGY_WORD = /\benergy(?:[\s_-]*level)?\s*[:=#.\-–—]?\s*(10|0?[1-9])(?![0-9.,])/i
+const OUT_OF_TEN = /^(10|0?[1-9])\s*\/\s*10$/
 
-const ENERGY_WORD = new RegExp(`\\benergy(?:[\\s_-]*level)?\\s*[:=#.\\-–]?\\s*${N}`, 'i')
-// Camelot (1A–12B) or Open Key (1m–12d) notation.
-const KEY = '(?:1[0-2]|0?[1-9])\\s?[ABab]|(?:1[0-2]|0?[1-9])\\s?[mdMD]'
-const KEY_THEN_ENERGY = new RegExp(`(?:^|[\\s(\\[])(?:${KEY})\\s*[-–|/]\\s*${N}\\s*(?:$|[\\s)\\]\\-–|/])`)
-const ENERGY_THEN_KEY = new RegExp(`(?:^|[\\s(\\[])${N}\\s*[-–|/]\\s*(?:${KEY})(?![A-Za-z0-9])`)
-const BARE = /^\s*(?:e(?:nergy)?\s*[:#-]?\s*)?(10|0?[1-9])\s*(?:\/\s*10)?\s*$/i
+const LEVEL = /^(?:e(?:nergy)?\s*)?(10|0?[1-9])$/i
+const CAMELOT = /^0?(?:1[0-2]|[1-9])[AB]$/i
+const OPEN_KEY = /^(?:1[0-2]|[1-9])[dm]$/i
+const MUSICAL_KEY = /^[A-G](?:#|b|♯|♭)?(?:\s?(?:m|min|minor|maj|major))?$/
+const TEMPO = /^(\d{2,3})(?:[.,]\d{1,2})?(?:\s?bpm)?$/i
+
+/** Dashes (any kind), bars and slashes between values. */
+const SEPARATOR = /(\s*[-–—|/]\s*)/
+/** Between the run and other text the separator must be spaced: "7 - Deep House", not "7-Eleven". */
+const SPACED = /^\s+[-–—]\s+$|\|/
+
+type Token = { kind: 'level'; level: number } | { kind: 'key' } | { kind: 'tempo' }
+
+function token(text: string): Token | null {
+  const s = text.trim()
+  const level = LEVEL.exec(s)
+  if (level) return { kind: 'level', level: parseInt(level[1], 10) }
+  if (CAMELOT.test(s) || OPEN_KEY.test(s) || MUSICAL_KEY.test(s)) return { kind: 'key' }
+  const tempo = TEMPO.exec(s)
+  if (tempo) {
+    const bpm = parseInt(tempo[1], 10)
+    if (bpm >= 40 && bpm <= 250) return { kind: 'tempo' }
+  }
+  return null
+}
 
 export interface ParseOptions {
-  /** Accept a field that is only a number ("6"). */
-  allowBare: boolean
-  /** Accept "key - number" shapes ("8A - 6"). */
-  allowKeyPair: boolean
+  /** Accept a field that is nothing but a level ("7"). */
+  bare: boolean
+  /** Accept a level on its own in front of other text ("7 - Deep House"). */
+  lone: boolean
+  /** Also look for a run at the end of the field ("Feel the Vibe - 4A - 7"). */
+  trailing: boolean
 }
 
 const OPTIONS: Record<EnergySource, ParseOptions> = {
-  tag: { allowBare: true, allowKeyPair: true },
-  comment: { allowBare: true, allowKeyPair: true },
-  grouping: { allowBare: true, allowKeyPair: true },
-  label: { allowBare: true, allowKeyPair: true },
-  title: { allowBare: false, allowKeyPair: false }
+  tag: { bare: true, lone: true, trailing: false },
+  comment: { bare: true, lone: true, trailing: false },
+  grouping: { bare: true, lone: true, trailing: false },
+  label: { bare: true, lone: true, trailing: false },
+  title: { bare: false, lone: false, trailing: true },
+  artist: { bare: false, lone: false, trailing: true }
 }
 
-function toLevel(s: string | undefined): number | null {
-  if (!s) return null
-  const n = parseInt(s, 10)
-  return n >= 1 && n <= 10 ? n : null
+/** The level in the run of values at one end of `text`, if the run is a Mixed In Key one. */
+function fromRun(text: string, opts: ParseOptions, fromEnd: boolean): number | null {
+  const parts = text.split(SEPARATOR)
+  const values = parts.filter((_, i) => i % 2 === 0)
+  const separators = parts.filter((_, i) => i % 2 === 1)
+  const order = values.map((_, i) => (fromEnd ? values.length - 1 - i : i))
+
+  const tokens: Token[] = []
+  for (const i of order) {
+    const t = token(values[i])
+    if (!t) break
+    tokens.push(t)
+  }
+  if (tokens.length === 0) return null
+
+  const whole = tokens.length === values.length
+  if (!whole) {
+    const boundary = fromEnd ? separators[values.length - tokens.length - 1] : separators[tokens.length - 1]
+    if (!SPACED.test(boundary)) return null
+  }
+  const levels = tokens.filter((t): t is Extract<Token, { kind: 'level' }> => t.kind === 'level')
+  if (levels.length !== 1) return null
+  if (tokens.length > 1) return levels[0].level // next to a key or tempo
+  return (whole ? opts.bare : opts.lone) ? levels[0].level : null
 }
 
 /** Returns the energy level 1–10 found in `text`, or null. */
 export function parseEnergy(text: string | null | undefined, opts: ParseOptions): number | null {
   if (!text) return null
-  const t = String(text).replace(/\u0000/g, ' ').trim()
-  if (!t) return null
+  const all = String(text)
+  const word = ENERGY_WORD.exec(all)
+  if (word) return parseInt(word[1], 10)
 
-  const word = ENERGY_WORD.exec(t)
-  if (word) return toLevel(word[1])
-
-  if (opts.allowBare) {
-    const bare = BARE.exec(t)
-    if (bare) return toLevel(bare[1])
-  }
-
-  if (opts.allowKeyPair) {
-    const a = KEY_THEN_ENERGY.exec(t)
-    if (a) return toLevel(a[1])
-    const b = ENERGY_THEN_KEY.exec(t)
-    if (b) return toLevel(b[1])
+  // Multi-value fields and multi-line comments: look at each line on its own.
+  for (const line of all.split(/[\u0000\r\n]+/)) {
+    const t = line.trim()
+    if (!t) continue
+    const outOfTen = OUT_OF_TEN.exec(t)
+    if (outOfTen && opts.bare) return parseInt(outOfTen[1], 10)
+    const lead = fromRun(t, opts, false)
+    if (lead !== null) return lead
+    if (opts.trailing) {
+      const trail = fromRun(t, opts, true)
+      if (trail !== null) return trail
+    }
   }
   return null
 }
