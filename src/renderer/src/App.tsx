@@ -31,6 +31,12 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'error', label: 'Errors' }
 ]
 
+/** The last two folders of a path, which is what tells you where a scan is. */
+function shortPath(p: string): string {
+  const parts = p.split(/[\\/]+/).filter(Boolean)
+  return parts.length > 2 ? `…/${parts.slice(-2).join('/')}` : p
+}
+
 export default function App() {
   const [store, dispatch] = useReducer(storeReducer, { map: new Map(), version: 0 })
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
@@ -39,6 +45,7 @@ export default function App() {
   const [run, setRun] = useState<RunState | null>(null)
   const [undo, setUndo] = useState<UndoInfo>({ available: false, count: 0 })
   const [written, setWritten] = useState<Set<string>>(new Set())
+  const [writtenAt, setWrittenAt] = useState(0)
   const [filter, setFilter] = useState<Filter>('all')
   const [energyFilter, setEnergyFilter] = useState<number | null>(null)
   const [query, setQuery] = useState('')
@@ -141,8 +148,10 @@ export default function App() {
     if (failedTracks.length) dispatch({ type: 'upsert', tracks: failedTracks })
     // Count from the results: the last progress message can arrive after the reply.
     setRun({ kind, progress: { done: results.length, total: results.length, failed }, finished: true, failed })
-    if (kind === 'write') setWritten(new Set(results.filter((r) => r.ok).map((r) => r.path)))
-    else setWritten(new Set())
+    if (kind === 'write') {
+      setWritten(new Set(results.filter((r) => r.ok).map((r) => r.path)))
+      setWrittenAt(Date.now())
+    } else setWritten(new Set())
     void api.undoInfo().then(setUndo)
   }
 
@@ -288,7 +297,7 @@ export default function App() {
                 )}
               </div>
             </div>
-            <TrackList rows={visible} sort={sort} onSort={setSort} written={written} emptyText={emptyText} />
+            <TrackList rows={visible} sort={sort} onSort={setSort} written={written} writtenAt={writtenAt} emptyText={emptyText} />
           </section>
         )}
       </main>
@@ -300,7 +309,7 @@ export default function App() {
               <Loader2 size={16} className="spin" />
               <span>
                 Reading <b>{fmt(scan!.read)}</b> tracks
-                {scan!.currentDir && <span className="path"> · {scan!.currentDir}</span>}
+                {scan!.currentDir && <span className="path">{shortPath(scan!.currentDir)}</span>}
               </span>
               <button type="button" className="link" onClick={() => void api.cancel()}>
                 Stop

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="420" viewBox="0 0 660 420">
+  <defs>
+    <radialGradient id="g1" cx="0.15" cy="0.1" r="0.8">
+      <stop offset="0" stop-color="#7b5cff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#7b5cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="0.95" cy="1" r="0.7">
+      <stop offset="0" stop-color="#ff2d6f" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ff2d6f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arrow" x1="0" x2="1">
+      <stop offset="0" stop-color="#3a5cff"/>
+      <stop offset="0.35" stop-color="#1fe0a8"/>
+      <stop offset="0.7" stop-color="#ffab2e"/>
+      <stop offset="1" stop-color="#ff2d6f"/>
+    </linearGradient>
+    <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M30 0H0V30" fill="none" stroke="#ffffff" stroke-opacity="0.035"/>
+    </pattern>
+  </defs>
+  <rect width="660" height="420" fill="#0a0a12"/>
+  <rect width="660" height="420" fill="url(#grid)"/>
+  <rect width="660" height="420" fill="url(#g1)"/>
+  <rect width="660" height="420" fill="url(#g2)"/>
+  <text x="330" y="62" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="3" fill="#eeeef6">ENER<tspan fill="#ff5a8a">SYNC</tspan></text>
+  <text x="330" y="86" text-anchor="middle" font-family="Menlo, monospace" font-size="11" fill="#8a8aa6">energy → stars</text>
+  <!-- slots behind the two icons -->
+  <rect x="112" y="154" width="136" height="136" rx="30" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+  <rect x="412" y="154" width="136" height="136" rx="30" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08" stroke-dasharray="6 6"/>
+  <path d="M268 222 C 310 196, 350 196, 392 222" fill="none" stroke="url(#arrow)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M380 208 L 394 223 L 375 229" fill="none" stroke="#ff2d6f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="330" y="362" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="600" fill="#c9c9d9">Drag EnerSync into Applications</text>
+</svg>

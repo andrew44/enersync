@@ -24,12 +24,15 @@ export function TrackList({
   sort,
   onSort,
   written,
+  writtenAt,
   emptyText
 }: {
   rows: Row[]
   sort: Sort
   onSort: (s: Sort) => void
   written: Set<string>
+  /** When the last write finished: rows glow briefly after it, not every time they scroll in. */
+  writtenAt: number
   emptyText: string
 }) {
   const scroller = useRef<HTMLDivElement>(null)
@@ -51,6 +54,7 @@ export function TrackList({
     setTop(0)
   }, [sort, rows.length === 0])
 
+  const flash = Date.now() - writtenAt < 1500
   const first = Math.max(0, Math.floor(top / ROW_H) - OVERSCAN)
   const last = Math.min(rows.length, Math.ceil((top + height) / ROW_H) + OVERSCAN)
 
@@ -84,7 +88,7 @@ export function TrackList({
         ) : (
           <div style={{ height: rows.length * ROW_H, position: 'relative' }}>
             {rows.slice(first, last).map((r, i) => (
-              <TrackRow key={r.t.path} row={r} y={(first + i) * ROW_H} written={written.has(r.t.path)} />
+              <TrackRow key={r.t.path} row={r} y={(first + i) * ROW_H} written={written.has(r.t.path)} flash={flash} />
             ))}
           </div>
         )}
@@ -93,13 +97,13 @@ export function TrackList({
   )
 }
 
-function TrackRow({ row, y, written }: { row: Row; y: number; written: boolean }) {
+function TrackRow({ row, y, written, flash }: { row: Row; y: number; written: boolean; flash: boolean }) {
   const { t, energy, action, target, conflict, source, raw } = row
   const justWritten = written && action === 'same'
   const other = conflict ? t.candidates.find((c) => c.source !== source && c.energy !== energy) : undefined
   return (
     <div
-      className={`tr tr--${action} ${justWritten ? 'tr--written' : ''}`}
+      className={`tr tr--${action} ${justWritten && flash ? 'tr--written' : ''}`}
       style={{ transform: `translateY(${y}px)`, ...energyVars(energy) }}
       role="row"
       onDoubleClick={() => void api.reveal(t.path)}

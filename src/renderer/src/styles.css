@@ -936,17 +936,21 @@ p {
 
 .toolbar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   min-width: 0;
+}
+.toolbar .pills {
+  padding-top: 3px;
 }
 .search {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 260px;
-  flex: none;
+  flex: 0 1 250px;
+  min-width: 170px;
+  align-self: flex-start;
   height: 36px;
   padding: 0 10px 0 12px;
   border-radius: 11px;
@@ -988,13 +992,9 @@ p {
 
 .pills {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.pills::-webkit-scrollbar {
-  display: none;
 }
 .pill {
   flex: none;
@@ -1284,14 +1284,14 @@ p {
   font-weight: 700;
 }
 .actionbar__status .path {
+  margin-left: 10px;
   font-family: var(--mono);
   font-size: 11.5px;
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  direction: rtl;
-  max-width: 420px;
+  max-width: 360px;
   display: inline-block;
   vertical-align: bottom;
 }
@@ -1749,9 +1749,6 @@ p {
   .tr {
     grid-template-columns: 60px minmax(160px, 1fr) minmax(110px, 160px) 54px 88px 96px 110px;
     column-gap: 10px;
-  }
-  .search {
-    width: 200px;
   }
 }
 
