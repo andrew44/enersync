@@ -30,6 +30,14 @@ module.exports = {
     ],
     darkModeSupport: true,
     minimumSystemVersion: '12.0',
+    // Shown by macOS the first time EnerSync opens music in these places.
+    extendInfo: {
+      NSDesktopFolderUsageDescription: 'EnerSync reads energy levels and writes star ratings in the music files you add.',
+      NSDocumentsFolderUsageDescription: 'EnerSync reads energy levels and writes star ratings in the music files you add.',
+      NSDownloadsFolderUsageDescription: 'EnerSync reads energy levels and writes star ratings in the music files you add.',
+      NSRemovableVolumesUsageDescription: 'EnerSync reads energy levels and writes star ratings in the music files you add from this drive.',
+      NSNetworkVolumesUsageDescription: 'EnerSync reads energy levels and writes star ratings in the music files you add from this network drive.'
+    },
     ...(hasMacCert
       ? { hardenedRuntime: true, notarize: canNotarize }
       : { identity: '-', hardenedRuntime: false, notarize: false })
