@@ -21,10 +21,11 @@ module.exports = {
   files: ['out/**/*', 'package.json'],
   asar: true,
   // The license agreement and the open-source notices, readable from Settings → About.
+  // electron-builder itself keeps Electron's LICENSE (as LICENSE.electron.txt) and Chromium's
+  // LICENSES.chromium.html: in Contents/Resources on macOS, next to the executable on Windows.
   extraResources: [
     { from: 'LICENSE.txt', to: 'LICENSE.txt' },
-    { from: 'THIRD_PARTY_NOTICES.txt', to: 'THIRD_PARTY_NOTICES.txt' },
-    { from: 'node_modules/electron/dist/LICENSES.chromium.html', to: 'LICENSES.chromium.html' }
+    { from: 'THIRD_PARTY_NOTICES.txt', to: 'THIRD_PARTY_NOTICES.txt' }
   ],
 
   mac: {

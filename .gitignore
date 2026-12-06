@@ -8,3 +8,15 @@ Thumbs.db
 .vite/
 coverage/
 *.tsbuildinfo
+
+# Signing certificates and secrets: never commit these
+*.p12
+*.pfx
+*.cer
+*.certSigningRequest
+*.provisionprofile
+.env
+.env.*
+
+# Left next to a file only if a write failed and the file couldn't be restored
+*.enersync-backup

@@ -204,9 +204,14 @@ function registerIpc() {
   })
 
   ipcMain.handle('app:chromiumNotices', async () => {
-    const file = app.isPackaged
-      ? resource('LICENSES.chromium.html')
-      : path.join(projectRoot, 'node_modules', 'electron', 'dist', 'LICENSES.chromium.html')
+    // electron-builder keeps Electron's own copy: in Contents/Resources on macOS, next to the
+    // executable on Windows and Linux.
+    const dir = !app.isPackaged
+      ? path.join(projectRoot, 'node_modules', 'electron', 'dist')
+      : process.platform === 'darwin'
+        ? process.resourcesPath
+        : path.dirname(process.execPath)
+    const file = path.join(dir, 'LICENSES.chromium.html')
     const error = await shell.openPath(file)
     if (error) throw new Error(error)
   })

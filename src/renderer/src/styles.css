@@ -877,9 +877,12 @@ p {
 .stat__sub {
   color: var(--text-3);
   font-size: 12px;
-  white-space: nowrap;
+  line-height: 1.4;
   overflow: hidden;
-  text-overflow: ellipsis;
+  /* Wraps onto a second line in narrow windows rather than cutting off. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .stat--hot {
   border-color: rgba(255, 45, 111, 0.35);
@@ -1791,11 +1794,24 @@ p {
   animation: pop 0.2s ease;
 }
 
+/* Down to the smallest window (1080 × 700) everything has to fit without cutting off. */
 @media (max-width: 1240px) {
+  .body {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .stats {
+    gap: 10px;
+  }
+  .search {
+    flex-basis: 160px;
+    min-width: 140px;
+  }
   .tracks__head,
   .tr {
-    grid-template-columns: 60px minmax(160px, 1fr) minmax(110px, 160px) 54px 88px 96px 110px;
-    column-gap: 10px;
+    grid-template-columns: 54px minmax(130px, 1fr) minmax(96px, 150px) 48px 76px 84px 104px;
+    column-gap: 8px;
+    padding: 0 10px 0 10px;
   }
 }
 

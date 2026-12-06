@@ -113,12 +113,15 @@ jobs:
           APP="release/mac-universal/EnerSync.app"
           lipo -archs "$APP/Contents/MacOS/EnerSync"
           codesign --verify --deep --strict --verbose=2 "$APP"
-          ls "$APP/Contents/Resources/LICENSE.txt" "$APP/Contents/Resources/THIRD_PARTY_NOTICES.txt" "$APP/Contents/Resources/LICENSES.chromium.html"
+          cd "$APP/Contents/Resources"
+          ls LICENSE.txt THIRD_PARTY_NOTICES.txt LICENSES.chromium.html LICENSE.electron.txt
 
       - name: Check the Windows app
         if: runner.os == 'Windows'
         shell: bash
-        run: ls release/win-unpacked/resources/LICENSE.txt release/win-unpacked/resources/THIRD_PARTY_NOTICES.txt release/win-unpacked/resources/LICENSES.chromium.html
+        run: |
+          cd release/win-unpacked
+          ls resources/LICENSE.txt resources/THIRD_PARTY_NOTICES.txt LICENSES.chromium.html LICENSE.electron.txt
 
       - uses: actions/upload-artifact@v4
         with:
